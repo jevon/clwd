@@ -1,0 +1,14 @@
+[Unit]
+Description=Claude Code Development Environment
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=app
+WorkingDirectory=/app
+ExecStart=/bin/true
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

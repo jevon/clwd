@@ -33,16 +33,17 @@ DoD
 
 ⸻
 
-M1: Golden Image (Packer)
-	•	V1-010 Packer HCL for Hetzner snapshot build.
-	•	V1-011 Provision packages: caddy, tmux, rsync, fail2ban, ufw, curl.
-	•	V1-012 Create user app and /app. Permissions.
-	•	V1-013 Systemd units: claude-code.service (stub), clwdagent.service (placeholder).
-	•	V1-014 Minimal /etc/caddy/Caddyfile HTTP. Enable Caddy.
-	•	V1-015 Firewall defaults. Disable SSH password auth.
+M1: Golden Image (Packer) ✅ COMPLETE
+	•	✅ V1-010 Packer HCL for Hetzner snapshot build.
+	•	✅ V1-011 Provision packages: caddy, tmux, rsync, fail2ban, ufw, curl.
+	•	✅ V1-012 Create user app and /app. Permissions.
+	•	✅ V1-013 Systemd units: claude-code.service (stub), clwdagent.service (placeholder).
+	•	✅ V1-014 Minimal /etc/caddy/Caddyfile HTTP. Enable Caddy.
+	•	✅ V1-015 Firewall defaults. Disable SSH password auth.
 
 DoD
-	•	Snapshot clwd-ubuntu-24.04 created. Boots. Caddy serves /app on port 80.
+	•	⏳ Snapshot clwd-ubuntu-24.04 created. Boots. Caddy serves /app on port 80.
+	   (Configuration complete, requires Packer + HCLOUD_TOKEN to build and test)
 
 ⸻
 
