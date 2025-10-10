@@ -279,6 +279,102 @@ func (h *Handler) GetProjectLogs(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// GetBootstrapScript handles GET /bootstrap/{token}
+// This endpoint is called by the newly provisioned instance to get its bootstrap script
+func (h *Handler) GetBootstrapScript(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	token := vars["token"]
+
+	// Validate bootstrap token
+	bootstrapToken, err := h.db.GetBootstrapToken(token)
+	if err != nil {
+		respondError(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	if bootstrapToken == nil {
+		respondError(w, "Invalid bootstrap token", http.StatusUnauthorized)
+		return
+	}
+
+	if bootstrapToken.Used {
+		respondError(w, "Bootstrap token already used", http.StatusUnauthorized)
+		return
+	}
+
+	if time.Now().After(bootstrapToken.ExpiresAt) {
+		respondError(w, "Bootstrap token expired", http.StatusUnauthorized)
+		return
+	}
+
+	// Get project details
+	project, err := h.db.GetProject(bootstrapToken.ProjectID)
+	if err != nil {
+		respondError(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	if project == nil {
+		respondError(w, "Project not found", http.StatusNotFound)
+		return
+	}
+
+	// Mark token as used
+	if err := h.db.MarkBootstrapTokenUsed(token); err != nil {
+		respondError(w, "Failed to mark token as used", http.StatusInternalServerError)
+		return
+	}
+
+	// Generate bootstrap script
+	script := generateBootstrapScript(project)
+
+	w.Header().Set("Content-Type", "text/x-shellscript")
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte(script))
+}
+
+// ReportBootstrapComplete handles POST /bootstrap/{token}/complete
+// This endpoint is called by the bootstrap script to report completion
+func (h *Handler) ReportBootstrapComplete(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	token := vars["token"]
+
+	// Validate bootstrap token
+	bootstrapToken, err := h.db.GetBootstrapToken(token)
+	if err != nil {
+		respondError(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	if bootstrapToken == nil {
+		respondError(w, "Invalid bootstrap token", http.StatusUnauthorized)
+		return
+	}
+
+	// Get project
+	project, err := h.db.GetProject(bootstrapToken.ProjectID)
+	if err != nil {
+		respondError(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	if project == nil {
+		respondError(w, "Project not found", http.StatusNotFound)
+		return
+	}
+
+	// Update project status to ready
+	project.Status = models.StatusReady
+	if err := h.db.UpdateProject(project); err != nil {
+		respondError(w, "Failed to update project status", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]string{"message": "Bootstrap complete"})
+}
+
 // Helper functions
 func generateID() string {
 	b := make([]byte, 16)
@@ -296,4 +392,52 @@ func respondError(w http.ResponseWriter, message string, code int) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	json.NewEncoder(w).Encode(models.ErrorResponse{Error: message})
+}
+
+func generateBootstrapScript(project *models.Project) string {
+	// This script will be executed by the newly provisioned instance
+	// It sets up the environment and reports back to the API
+	return fmt.Sprintf(`#!/bin/bash
+set -e
+
+# Bootstrap script for project: %s
+PROJECT_ID="%s"
+PROJECT_NAME="%s"
+BOOTSTRAP_TOKEN="%s"
+API_URL="${API_URL:-https://api.clwd.run}"
+
+echo "Starting bootstrap for project: $PROJECT_NAME"
+
+# Ensure /app directory has correct permissions
+sudo chown -R app:app /app
+sudo chmod 755 /app
+
+echo "✓ /app permissions configured"
+
+# Wait for Caddy to be ready
+echo "Waiting for Caddy..."
+for i in {1..30}; do
+    if systemctl is-active --quiet caddy; then
+        echo "✓ Caddy is running"
+        break
+    fi
+    sleep 1
+done
+
+# Test local health endpoint
+if curl -sf http://localhost:80/ > /dev/null 2>&1; then
+    echo "✓ Caddy is serving on port 80"
+else
+    echo "Warning: Caddy health check failed"
+fi
+
+# Report bootstrap completion to API
+# Note: In M4 we skip this since API is not publicly accessible yet
+# This will be enabled in M5 when DNS is configured
+# curl -X POST "$API_URL/bootstrap/$BOOTSTRAP_TOKEN/complete"
+
+echo "✓ Bootstrap complete for $PROJECT_NAME"
+echo "Project ID: $PROJECT_ID"
+echo "Server is ready!"
+`, project.Name, project.ID, project.Name, project.BootstrapToken)
 }

@@ -50,6 +50,10 @@ func main() {
 	r.HandleFunc("/healthz", h.HealthCheck).Methods("GET")
 	r.HandleFunc("/version", h.Version).Methods("GET")
 
+	// Bootstrap endpoints (token-authenticated)
+	r.HandleFunc("/bootstrap/{token}", h.GetBootstrapScript).Methods("GET")
+	r.HandleFunc("/bootstrap/{token}/complete", h.ReportBootstrapComplete).Methods("POST")
+
 	// API v1 endpoints (auth required)
 	api := r.PathPrefix("/v1").Subrouter()
 	api.Use(auth.Middleware(db))

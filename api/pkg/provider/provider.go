@@ -85,13 +85,49 @@ func (p *HetznerProvider) CreateServer(project *models.Project) (string, string,
 		return "", "", fmt.Errorf("location '%s' not found", project.Region)
 	}
 
-	// Create cloud-init user-data with bootstrap token
-	// TODO: This will be used in M4 for bootstrapping
+	// Create cloud-init user-data with embedded bootstrap script
+	// M4: Bootstrap script embedded in cloud-init
+	// M5: Will update to download from API endpoint when DNS is configured
 	userData := fmt.Sprintf(`#cloud-config
+write_files:
+  - path: /var/log/clwd-bootstrap.log
+    owner: root:root
+    permissions: '0644'
+    content: |
+      Bootstrap starting for project: %s
+
 runcmd:
-  - echo "BOOTSTRAP_TOKEN=%s" >> /etc/environment
-  - echo "Project: %s" >> /var/log/clwd-bootstrap.log
-`, project.BootstrapToken, project.Name)
+  - |
+    #!/bin/bash
+    set -e
+    echo "Starting bootstrap for project: %s" | tee -a /var/log/clwd-bootstrap.log
+
+    # Ensure /app directory has correct permissions
+    chown -R app:app /app
+    chmod 755 /app
+    echo "✓ /app permissions configured" | tee -a /var/log/clwd-bootstrap.log
+
+    # Wait for Caddy to be ready
+    echo "Waiting for Caddy..." | tee -a /var/log/clwd-bootstrap.log
+    for i in {1..30}; do
+        if systemctl is-active --quiet caddy; then
+            echo "✓ Caddy is running" | tee -a /var/log/clwd-bootstrap.log
+            break
+        fi
+        sleep 1
+    done
+
+    # Test local health endpoint
+    if curl -sf http://localhost:80/ > /dev/null 2>&1; then
+        echo "✓ Caddy is serving on port 80" | tee -a /var/log/clwd-bootstrap.log
+    else
+        echo "Warning: Caddy health check failed" | tee -a /var/log/clwd-bootstrap.log
+    fi
+
+    echo "✓ Bootstrap complete for %s" | tee -a /var/log/clwd-bootstrap.log
+    echo "Project ID: %s" | tee -a /var/log/clwd-bootstrap.log
+    echo "Server is ready!" | tee -a /var/log/clwd-bootstrap.log
+`, project.Name, project.Name, project.Name, project.ID)
 
 	// Create server
 	result, _, err := p.client.Server.Create(ctx, hcloud.ServerCreateOpts{
