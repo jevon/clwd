@@ -49,3 +49,5 @@ infra/.terraform/
 infra/*.tfstate
 infra/*.tfstate.backup
 infra/.terraform.lock.hcl
+api/clwd-api
+*.db

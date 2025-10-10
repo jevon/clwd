@@ -1,27 +1,66 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"net/http"
+	"os"
+
+	"github.com/gorilla/mux"
+	"github.com/jevon/clwd/api/pkg/auth"
+	"github.com/jevon/clwd/api/pkg/database"
+	"github.com/jevon/clwd/api/pkg/handlers"
+	"github.com/jevon/clwd/api/pkg/provider"
 )
 
 const version = "0.1.0-dev"
 
 func main() {
-	http.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		fmt.Fprintf(w, "OK\n")
-	})
+	// Database setup
+	dbPath := os.Getenv("DB_PATH")
+	if dbPath == "" {
+		dbPath = "./clwd.db"
+	}
 
-	http.HandleFunc("/version", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprintf(w, `{"version":"%s"}`, version)
-	})
+	db, err := database.New(dbPath)
+	if err != nil {
+		log.Fatalf("Failed to initialize database: %v", err)
+	}
+	defer db.Close()
 
-	addr := ":8080"
+	log.Printf("Database initialized at %s", dbPath)
+
+	// Provider setup (stub for now)
+	prov := provider.NewStubProvider()
+
+	// Handlers setup
+	h := handlers.New(db, prov)
+
+	// Router setup
+	r := mux.NewRouter()
+
+	// Public endpoints (no auth required)
+	r.HandleFunc("/healthz", h.HealthCheck).Methods("GET")
+	r.HandleFunc("/version", h.Version).Methods("GET")
+
+	// API v1 endpoints (auth required)
+	api := r.PathPrefix("/v1").Subrouter()
+	api.Use(auth.Middleware(db))
+
+	api.HandleFunc("/projects/init", h.CreateProject).Methods("POST")
+	api.HandleFunc("/projects", h.ListProjects).Methods("GET")
+	api.HandleFunc("/projects/{id}", h.GetProject).Methods("GET")
+	api.HandleFunc("/projects/{id}/status", h.GetProjectStatus).Methods("GET")
+	api.HandleFunc("/projects/{id}/destroy", h.DestroyProject).Methods("POST")
+	api.HandleFunc("/projects/{id}/logs", h.GetProjectLogs).Methods("GET")
+
+	// Server setup
+	addr := os.Getenv("LISTEN_ADDR")
+	if addr == "" {
+		addr = ":8080"
+	}
+
 	log.Printf("clwd API server %s starting on %s", version, addr)
-	if err := http.ListenAndServe(addr, nil); err != nil {
+	if err := http.ListenAndServe(addr, r); err != nil {
 		log.Fatalf("Server failed to start: %v", err)
 	}
 }

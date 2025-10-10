@@ -46,14 +46,14 @@ DoD
 
 ⸻
 
-M2: Control Plane MVP
-	•	V1-020 API scaffolding with FastAPI or Go HTTP. Bearer auth.
-	•	V1-021 Endpoints: POST /v1/projects/init, GET /v1/projects, GET /v1/projects/{id}, GET /v1/projects/{id}/status, POST /v1/projects/{id}/destroy, GET /v1/projects/{id}/logs.
-	•	V1-022 Persistence: users, projects, bootstrap_tokens. SQLite or Postgres.
-	•	V1-023 Bootstrap token issuance and TTL validation.
+M2: Control Plane MVP ✅ COMPLETE
+	•	✅ V1-020 API scaffolding with Go HTTP and gorilla/mux. Bearer auth middleware.
+	•	✅ V1-021 Endpoints: POST /v1/projects/init, GET /v1/projects, GET /v1/projects/{id}, GET /v1/projects/{id}/status, POST /v1/projects/{id}/destroy, GET /v1/projects/{id}/logs.
+	•	✅ V1-022 Persistence: users, projects, bootstrap_tokens. SQLite with migrations.
+	•	✅ V1-023 Bootstrap token issuance with 30-minute TTL validation.
 
 DoD
-	•	Local API runs. CRUD flow works against stub provider.
+	•	✅ Local API runs. CRUD flow works against stub provider. All endpoints tested.
 
 ⸻
 
