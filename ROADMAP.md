@@ -57,14 +57,14 @@ DoD
 
 ⸻
 
-M3: Hetzner Adapter
-	•	V1-030 Implement create from snapshot with cloud-init user-data.
-	•	V1-031 Fetch instance public IPv4. Poll until running.
-	•	V1-032 Delete instance. Handle not-found idempotently.
-	•	V1-033 Map provider errors to API errors.
+M3: Hetzner Adapter ✅ COMPLETE
+	•	✅ V1-030 Implement create from snapshot with cloud-init user-data.
+	•	✅ V1-031 Fetch instance public IPv4. Poll until running with 5-minute timeout.
+	•	✅ V1-032 Delete instance. Handle not-found idempotently.
+	•	✅ V1-033 Map provider errors to API errors with proper wrapping.
 
 DoD
-	•	init creates server. destroy deletes it. Errors surfaced cleanly.
+	•	✅ init creates server from snapshot ID 323788435. destroy deletes it. Errors surfaced cleanly. Tested end-to-end.
 
 ⸻
 

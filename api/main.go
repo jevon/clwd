@@ -29,8 +29,16 @@ func main() {
 
 	log.Printf("Database initialized at %s", dbPath)
 
-	// Provider setup (stub for now)
-	prov := provider.NewStubProvider()
+	// Provider setup
+	var prov provider.Provider
+	hetznerToken := os.Getenv("HETZNER_TOKEN")
+	if hetznerToken != "" {
+		prov = provider.NewHetznerProvider(hetznerToken)
+		log.Printf("Using Hetzner Cloud provider")
+	} else {
+		prov = provider.NewStubProvider()
+		log.Printf("Using stub provider (set HETZNER_TOKEN to use Hetzner Cloud)")
+	}
 
 	// Handlers setup
 	h := handlers.New(db, prov)
