@@ -25,7 +25,7 @@ variable "server_location" {
 
 variable "server_type" {
   type    = string
-  default = "cx11"
+  default = "cx22"
 }
 
 source "hcloud" "ubuntu" {
