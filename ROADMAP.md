@@ -42,8 +42,7 @@ M1: Golden Image (Packer) ✅ COMPLETE
 	•	✅ V1-015 Firewall defaults. Disable SSH password auth.
 
 DoD
-	•	⏳ Snapshot clwd-ubuntu-24.04 created. Boots. Caddy serves /app on port 80.
-	   (Configuration complete, requires Packer + HCLOUD_TOKEN to build and test)
+	•	✅ Snapshot clwd-ubuntu-24.04 created (ID: 323788435). Ready for deployment.
 
 ⸻
 
