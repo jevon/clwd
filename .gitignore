@@ -2,7 +2,9 @@
 clwd
 clwd-api
 cli/clwd
+cli/cli
 api/clwd-api
+api/api
 *.exe
 *.dll
 *.so
