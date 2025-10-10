@@ -1,0 +1,49 @@
+# Binaries
+clwd
+clwd-api
+cli/clwd
+api/clwd-api
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test binaries
+*.test
+
+# Build output
+dist/
+build/
+
+# Go workspace files
+go.work
+go.work.sum
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Credentials and secrets
+*.key
+*.pem
+.env
+.env.local
+config.json
+
+# Packer
+image/*.box
+image/packer_cache/
+image/output-*/
+
+# Terraform/Infrastructure
+infra/.terraform/
+infra/*.tfstate
+infra/*.tfstate.backup
+infra/.terraform.lock.hcl
