@@ -27,10 +27,11 @@ type Project struct {
 }
 
 type User struct {
-	ID      string    `json:"id"`
-	Email   string    `json:"email"`
-	APIKey  string    `json:"-"` // Never expose in API
-	Created time.Time `json:"created"`
+	ID           string    `json:"id"`
+	Email        string    `json:"email"`
+	PasswordHash string    `json:"-"` // Never expose in API
+	APIKey       string    `json:"-"` // Never expose in API
+	Created      time.Time `json:"created"`
 }
 
 type BootstrapToken struct {
@@ -57,4 +58,19 @@ type ProjectListResponse struct {
 
 type ErrorResponse struct {
 	Error string `json:"error"`
+}
+
+type RegisterRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+type LoginRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+type AuthResponse struct {
+	APIKey string `json:"api_key"`
+	Email  string `json:"email"`
 }

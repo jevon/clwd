@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"regexp"
 	"time"
 
 	"github.com/gorilla/mux"
@@ -13,6 +14,7 @@ import (
 	"github.com/jevon/clwd/api/pkg/database"
 	"github.com/jevon/clwd/api/pkg/models"
 	"github.com/jevon/clwd/api/pkg/provider"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type Handler struct {
@@ -38,6 +40,100 @@ func (h *Handler) HealthCheck(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) Version(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"version": "0.1.0-dev"})
+}
+
+// Register handles POST /auth/register
+func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
+	var req models.RegisterRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondError(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	// Validate email format
+	emailRegex := regexp.MustCompile(`^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$`)
+	if !emailRegex.MatchString(req.Email) {
+		respondError(w, "Invalid email format", http.StatusBadRequest)
+		return
+	}
+
+	// Validate password length
+	if len(req.Password) < 8 {
+		respondError(w, "Password must be at least 8 characters", http.StatusBadRequest)
+		return
+	}
+
+	// Check if user already exists
+	existingUser, err := h.db.GetUserByEmail(req.Email)
+	if err != nil {
+		respondError(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+	if existingUser != nil {
+		respondError(w, "Email already registered", http.StatusConflict)
+		return
+	}
+
+	// Hash password
+	passwordHash, err := bcrypt.GenerateFromPassword([]byte(req.Password), 12)
+	if err != nil {
+		respondError(w, "Failed to hash password", http.StatusInternalServerError)
+		return
+	}
+
+	// Create user
+	user := &models.User{
+		ID:           generateID(),
+		Email:        req.Email,
+		PasswordHash: string(passwordHash),
+		APIKey:       generateToken(),
+		Created:      time.Now(),
+	}
+
+	if err := h.db.CreateUser(user); err != nil {
+		respondError(w, "Failed to create user", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(models.AuthResponse{
+		APIKey: user.APIKey,
+		Email:  user.Email,
+	})
+}
+
+// Login handles POST /auth/login
+func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
+	var req models.LoginRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondError(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	// Get user by email
+	user, err := h.db.GetUserByEmail(req.Email)
+	if err != nil {
+		respondError(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	if user == nil {
+		respondError(w, "Invalid email or password", http.StatusUnauthorized)
+		return
+	}
+
+	// Compare password
+	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)); err != nil {
+		respondError(w, "Invalid email or password", http.StatusUnauthorized)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(models.AuthResponse{
+		APIKey: user.APIKey,
+		Email:  user.Email,
+	})
 }
 
 // CreateProject handles POST /v1/projects/init

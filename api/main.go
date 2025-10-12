@@ -50,6 +50,10 @@ func main() {
 	r.HandleFunc("/healthz", h.HealthCheck).Methods("GET")
 	r.HandleFunc("/version", h.Version).Methods("GET")
 
+	// Auth endpoints
+	r.HandleFunc("/auth/register", h.Register).Methods("POST")
+	r.HandleFunc("/auth/login", h.Login).Methods("POST")
+
 	// Bootstrap endpoints (token-authenticated)
 	r.HandleFunc("/bootstrap/{token}", h.GetBootstrapScript).Methods("GET")
 	r.HandleFunc("/bootstrap/{token}/complete", h.ReportBootstrapComplete).Methods("POST")

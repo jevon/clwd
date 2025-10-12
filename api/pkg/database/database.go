@@ -40,6 +40,7 @@ func (db *DB) migrate() error {
 	CREATE TABLE IF NOT EXISTS users (
 		id TEXT PRIMARY KEY,
 		email TEXT UNIQUE NOT NULL,
+		password_hash TEXT NOT NULL,
 		api_key TEXT UNIQUE NOT NULL,
 		created DATETIME NOT NULL
 	);
@@ -80,18 +81,34 @@ func (db *DB) migrate() error {
 // User operations
 func (db *DB) CreateUser(user *models.User) error {
 	_, err := db.conn.Exec(
-		"INSERT INTO users (id, email, api_key, created) VALUES (?, ?, ?, ?)",
-		user.ID, user.Email, user.APIKey, user.Created,
+		"INSERT INTO users (id, email, password_hash, api_key, created) VALUES (?, ?, ?, ?, ?)",
+		user.ID, user.Email, user.PasswordHash, user.APIKey, user.Created,
 	)
 	return err
+}
+
+func (db *DB) GetUserByEmail(email string) (*models.User, error) {
+	var user models.User
+	err := db.conn.QueryRow(
+		"SELECT id, email, password_hash, api_key, created FROM users WHERE email = ?",
+		email,
+	).Scan(&user.ID, &user.Email, &user.PasswordHash, &user.APIKey, &user.Created)
+
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &user, nil
 }
 
 func (db *DB) GetUserByAPIKey(apiKey string) (*models.User, error) {
 	var user models.User
 	err := db.conn.QueryRow(
-		"SELECT id, email, api_key, created FROM users WHERE api_key = ?",
+		"SELECT id, email, password_hash, api_key, created FROM users WHERE api_key = ?",
 		apiKey,
-	).Scan(&user.ID, &user.Email, &user.APIKey, &user.Created)
+	).Scan(&user.ID, &user.Email, &user.PasswordHash, &user.APIKey, &user.Created)
 
 	if err == sql.ErrNoRows {
 		return nil, nil
