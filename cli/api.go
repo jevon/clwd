@@ -7,7 +7,13 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"time"
 )
+
+// httpClient is a shared HTTP client with timeout to prevent resource leaks
+var httpClient = &http.Client{
+	Timeout: 30 * time.Second,
+}
 
 // getAPIURL returns the API URL from config or environment
 func getAPIURL() (string, error) {
@@ -40,7 +46,8 @@ func requireAuth() (*Config, error) {
 	return config, nil
 }
 
-// makeAPIRequest makes an authenticated HTTP request to the API
+// makeAPIRequest makes an authenticated HTTP request to the API.
+// The caller MUST close the response body when finished.
 func makeAPIRequest(method, path string, body interface{}) (*http.Response, error) {
 	config, err := requireAuth()
 	if err != nil {
@@ -71,8 +78,7 @@ func makeAPIRequest(method, path string, body interface{}) (*http.Response, erro
 		req.Header.Set("Content-Type", "application/json")
 	}
 
-	client := &http.Client{}
-	resp, err := client.Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("request failed: %w", err)
 	}
@@ -82,6 +88,7 @@ func makeAPIRequest(method, path string, body interface{}) (*http.Response, erro
 
 // handleAPIError reads error response and returns formatted error
 func handleAPIError(resp *http.Response) error {
+	defer resp.Body.Close()
 	body, _ := io.ReadAll(resp.Body)
 
 	var errResp struct {
