@@ -44,8 +44,23 @@ func getClaudeEmail() (string, error) {
 	return claudeConfig.OAuthAccount.EmailAddress, nil
 }
 
-func register(email string) error {
-	fmt.Print("Password: ")
+func register(args []string) error {
+	var email string
+
+	// If email provided as argument, use it
+	if len(args) > 0 {
+		email = args[0]
+	} else {
+		// Otherwise, read from Claude Code
+		claudeEmail, err := getClaudeEmail()
+		if err != nil {
+			return err
+		}
+		email = claudeEmail
+		fmt.Printf("Reading email from Claude Code: %s\n", email)
+	}
+
+	fmt.Print("Create password (min 8 chars): ")
 	password, err := term.ReadPassword(int(syscall.Stdin))
 	fmt.Println()
 	if err != nil {
@@ -117,7 +132,7 @@ func register(email string) error {
 		return fmt.Errorf("failed to save config: %w", err)
 	}
 
-	fmt.Printf("✓ Successfully registered and logged in as %s\n", email)
+	fmt.Printf("✓ Successfully registered as %s\n", email)
 	return nil
 }
 

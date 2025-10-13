@@ -19,11 +19,7 @@ func main() {
 	case "version":
 		fmt.Printf("clwd version %s\n", version)
 	case "register":
-		if len(os.Args) < 3 {
-			fmt.Println("Usage: clwd register <email>")
-			os.Exit(1)
-		}
-		if err := register(os.Args[2]); err != nil {
+		if err := register(os.Args[2:]); err != nil {
 			fmt.Printf("Error: %v\n", err)
 			os.Exit(1)
 		}
