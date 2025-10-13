@@ -58,6 +58,11 @@ func main() {
 			fmt.Printf("Error: %v\n", err)
 			os.Exit(1)
 		}
+	case "status":
+		if err := statusProject(os.Args[2:]); err != nil {
+			fmt.Printf("Error: %v\n", err)
+			os.Exit(1)
+		}
 	case "destroy":
 		if err := destroyProject(os.Args[2:]); err != nil {
 			fmt.Printf("Error: %v\n", err)
@@ -93,6 +98,7 @@ func printUsage() {
 	fmt.Println("  init <name>         Create a new cloud development environment")
 	fmt.Println("  list                List all environments")
 	fmt.Println("  open <name>         SSH into an environment")
+	fmt.Println("  status <name>       Check environment status and readiness")
 	fmt.Println("  logs <name>         View environment logs")
 	fmt.Println("  destroy <name>      Destroy an environment")
 	fmt.Println("  whoami              Show current user")
