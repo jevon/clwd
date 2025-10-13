@@ -1,0 +1,7 @@
+api.clwd.ai {
+    reverse_proxy localhost:8080 {
+        health_uri /healthz
+        health_interval 10s
+        health_timeout 5s
+    }
+}
