@@ -18,6 +18,11 @@ func main() {
 	switch command {
 	case "version":
 		fmt.Printf("clwd version %s\n", version)
+	case "whoami":
+		if err := whoami(); err != nil {
+			fmt.Printf("Error: %v\n", err)
+			os.Exit(1)
+		}
 	case "register":
 		if err := register(os.Args[2:]); err != nil {
 			fmt.Printf("Error: %v\n", err)
@@ -63,6 +68,19 @@ func main() {
 		printUsage()
 		os.Exit(1)
 	}
+}
+
+func whoami() error {
+	config, err := loadConfig()
+	if err != nil {
+		return err
+	}
+	if config == nil {
+		return fmt.Errorf("not logged in")
+	}
+	fmt.Printf("Logged in as: %s\n", config.Email)
+	fmt.Printf("API Key: %s...\n", config.APIKey[:12])
+	return nil
 }
 
 func printUsage() {
