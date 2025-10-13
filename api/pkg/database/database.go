@@ -55,6 +55,11 @@ func (db *DB) migrate() error {
 		region TEXT NOT NULL,
 		size TEXT NOT NULL,
 		bootstrap_token TEXT,
+		domain TEXT,
+		subdomain TEXT,
+		dns_ready BOOLEAN DEFAULT 0,
+		http_ready BOOLEAN DEFAULT 0,
+		https_ready BOOLEAN DEFAULT 0,
 		created DATETIME NOT NULL,
 		updated DATETIME NOT NULL,
 		FOREIGN KEY (user_id) REFERENCES users(id)
@@ -122,10 +127,11 @@ func (db *DB) GetUserByAPIKey(apiKey string) (*models.User, error) {
 // Project operations
 func (db *DB) CreateProject(project *models.Project) error {
 	_, err := db.conn.Exec(
-		`INSERT INTO projects (id, name, user_id, status, server_ip, server_id, region, size, bootstrap_token, created, updated)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO projects (id, name, user_id, status, server_ip, server_id, region, size, bootstrap_token, domain, subdomain, dns_ready, http_ready, https_ready, created, updated)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		project.ID, project.Name, project.UserID, project.Status, project.ServerIP,
 		project.ServerID, project.Region, project.Size, project.BootstrapToken,
+		project.Domain, project.Subdomain, project.DNSReady, project.HTTPReady, project.HTTPSReady,
 		project.Created, project.Updated,
 	)
 	return err
@@ -134,12 +140,13 @@ func (db *DB) CreateProject(project *models.Project) error {
 func (db *DB) GetProject(id string) (*models.Project, error) {
 	var project models.Project
 	err := db.conn.QueryRow(
-		`SELECT id, name, user_id, status, server_ip, server_id, region, size, bootstrap_token, created, updated
+		`SELECT id, name, user_id, status, server_ip, server_id, region, size, bootstrap_token, domain, subdomain, dns_ready, http_ready, https_ready, created, updated
 		 FROM projects WHERE id = ?`,
 		id,
 	).Scan(
 		&project.ID, &project.Name, &project.UserID, &project.Status, &project.ServerIP,
 		&project.ServerID, &project.Region, &project.Size, &project.BootstrapToken,
+		&project.Domain, &project.Subdomain, &project.DNSReady, &project.HTTPReady, &project.HTTPSReady,
 		&project.Created, &project.Updated,
 	)
 
@@ -154,7 +161,7 @@ func (db *DB) GetProject(id string) (*models.Project, error) {
 
 func (db *DB) ListProjects(userID string) ([]models.Project, error) {
 	rows, err := db.conn.Query(
-		`SELECT id, name, user_id, status, server_ip, server_id, region, size, bootstrap_token, created, updated
+		`SELECT id, name, user_id, status, server_ip, server_id, region, size, bootstrap_token, domain, subdomain, dns_ready, http_ready, https_ready, created, updated
 		 FROM projects WHERE user_id = ? ORDER BY created DESC`,
 		userID,
 	)
@@ -168,7 +175,8 @@ func (db *DB) ListProjects(userID string) ([]models.Project, error) {
 		var p models.Project
 		if err := rows.Scan(
 			&p.ID, &p.Name, &p.UserID, &p.Status, &p.ServerIP, &p.ServerID,
-			&p.Region, &p.Size, &p.BootstrapToken, &p.Created, &p.Updated,
+			&p.Region, &p.Size, &p.BootstrapToken, &p.Domain, &p.Subdomain,
+			&p.DNSReady, &p.HTTPReady, &p.HTTPSReady, &p.Created, &p.Updated,
 		); err != nil {
 			return nil, err
 		}
@@ -190,6 +198,16 @@ func (db *DB) UpdateProject(project *models.Project) error {
 
 func (db *DB) DeleteProject(id string) error {
 	_, err := db.conn.Exec("DELETE FROM projects WHERE id = ?", id)
+	return err
+}
+
+func (db *DB) UpdateProjectReadiness(projectID string, dnsReady, httpReady, httpsReady bool) error {
+	query := `
+		UPDATE projects
+		SET dns_ready = ?, http_ready = ?, https_ready = ?
+		WHERE id = ?
+	`
+	_, err := db.conn.Exec(query, dnsReady, httpReady, httpsReady, projectID)
 	return err
 }
 

@@ -22,6 +22,11 @@ type Project struct {
 	Region          string        `json:"region"`
 	Size            string        `json:"size"`
 	BootstrapToken  string        `json:"-"` // Never expose in API
+	Domain          string        `json:"domain,omitempty"`
+	Subdomain       string        `json:"subdomain,omitempty"`
+	DNSReady        bool          `json:"dns_ready"`
+	HTTPReady       bool          `json:"http_ready"`
+	HTTPSReady      bool          `json:"https_ready"`
 	Created         time.Time     `json:"created"`
 	Updated         time.Time     `json:"updated"`
 }
