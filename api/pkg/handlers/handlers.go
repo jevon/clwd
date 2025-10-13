@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"regexp"
 	"time"
@@ -188,6 +189,27 @@ func (h *Handler) CreateProject(w http.ResponseWriter, r *http.Request) {
 	project.ServerID = serverID
 	project.ServerIP = serverIP
 	project.Status = models.StatusBootstrapping
+
+	// Generate random short string for subdomain uniqueness (4 chars alphanumeric)
+	randomSuffix := generateRandomString(4)
+	subdomain := fmt.Sprintf("%s.%s", req.Name, randomSuffix)
+
+	// Create DNS record
+	ctx := r.Context()
+	domain, err := h.dns.CreateRecord(ctx, subdomain, serverIP)
+	if err != nil {
+		// DNS creation failed - clean up server
+		log.Printf("DNS creation failed for project %s, cleaning up server: %v", req.Name, err)
+		if destroyErr := h.provider.DeleteServer(serverID); destroyErr != nil {
+			log.Printf("Failed to clean up server after DNS error: %v", destroyErr)
+		}
+		respondError(w, fmt.Sprintf("Failed to create DNS record: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	log.Printf("Created DNS record: %s -> %s", domain, serverIP)
+	project.Domain = domain
+	project.Subdomain = subdomain
 
 	// Save project to database
 	if err := h.db.CreateProject(project); err != nil {
@@ -485,6 +507,17 @@ func generateToken() string {
 	b := make([]byte, 32)
 	rand.Read(b)
 	return hex.EncodeToString(b)
+}
+
+// generateRandomString generates a random alphanumeric string of given length using crypto/rand
+func generateRandomString(length int) string {
+	const charset = "abcdefghijklmnopqrstuvwxyz0123456789"
+	b := make([]byte, length)
+	rand.Read(b)
+	for i := range b {
+		b[i] = charset[b[i]%byte(len(charset))]
+	}
+	return string(b)
 }
 
 func respondError(w http.ResponseWriter, message string, code int) {
