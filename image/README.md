@@ -70,7 +70,7 @@ Available variables:
 - `hcloud_token` - Hetzner API token (default: `$HCLOUD_TOKEN`)
 - `snapshot_name` - Name for the snapshot (default: `clwd-ubuntu-24.04`)
 - `server_location` - Hetzner datacenter (default: `nbg1`)
-- `server_type` - Server type for building (default: `cx11`)
+- `server_type` - Server type for building (default: `cx22`)
 
 ## Testing the Image
 
@@ -79,7 +79,7 @@ After building, you can test the snapshot by creating a server from it:
 ```bash
 hcloud server create \
   --image clwd-ubuntu-24.04 \
-  --type cx11 \
+  --type cpx11 \
   --location nbg1 \
   --name test-clwd \
   --ssh-key your-ssh-key-name
