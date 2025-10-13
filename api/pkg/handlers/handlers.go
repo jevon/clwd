@@ -403,6 +403,17 @@ func (h *Handler) DestroyProject(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Delete DNS record if subdomain exists
+	if project.Subdomain != "" {
+		ctx := r.Context()
+		if err := h.dns.DeleteRecord(ctx, project.Subdomain); err != nil {
+			log.Printf("Failed to delete DNS record for %s: %v", project.Domain, err)
+			// Don't fail the destroy operation if DNS cleanup fails
+		} else {
+			log.Printf("Deleted DNS record: %s", project.Domain)
+		}
+	}
+
 	// Update project status
 	project.Status = models.StatusDeleted
 	if err := h.db.UpdateProject(project); err != nil {
