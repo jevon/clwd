@@ -1,5 +1,7 @@
 # clwd
 
+[![Deploy API](https://github.com/jevon/clwd/actions/workflows/deploy-api.yml/badge.svg)](https://github.com/jevon/clwd/actions/workflows/deploy-api.yml)
+
 Cloud development environments on demand.
 
 ## Overview

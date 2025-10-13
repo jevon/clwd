@@ -1,0 +1,58 @@
+name: Deploy API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - '.github/workflows/deploy-api.yml'
+      - 'infra/scripts/deploy.sh'
+
+jobs:
+  deploy:
+    name: Build and Deploy API
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+          cache-dependency-path: api/go.sum
+
+      - name: Run tests
+        working-directory: api
+        run: |
+          go test -v ./...
+
+      - name: Build binary
+        working-directory: api
+        run: |
+          CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -o clwd-api -ldflags="-s -w" .
+
+      - name: Setup SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H api.clwd.ai >> ~/.ssh/known_hosts
+
+      - name: Deploy to server
+        env:
+          SERVER_HOST: api.clwd.ai
+        run: |
+          chmod +x infra/scripts/deploy.sh
+          ssh-agent bash -c "
+            ssh-add ~/.ssh/deploy_key
+            ./infra/scripts/deploy.sh api/clwd-api $SERVER_HOST
+          "
+
+      - name: Notify on failure
+        if: failure()
+        run: |
+          echo "::error::Deployment failed! Check logs and server status."
