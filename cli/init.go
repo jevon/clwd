@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"os/exec"
+	"time"
 )
 
 type initOptions struct {
@@ -73,6 +76,7 @@ func initProject(args []string) error {
 			Name     string `json:"name"`
 			Status   string `json:"status"`
 			ServerIP string `json:"server_ip"`
+			Domain   string `json:"domain"`
 		} `json:"project"`
 	}
 
@@ -80,11 +84,69 @@ func initProject(args []string) error {
 		return fmt.Errorf("failed to parse response: %w", err)
 	}
 
-	fmt.Printf("✓ Project created: %s\n", result.Project.Name)
+	fmt.Printf("✓ Project '%s' created successfully!\n", result.Project.Name)
 	fmt.Printf("  ID: %s\n", result.Project.ID)
-	fmt.Printf("  Status: %s\n", result.Project.Status)
 	fmt.Printf("  IP: %s\n", result.Project.ServerIP)
-	fmt.Printf("\nRun 'clwd list' to see all projects\n")
+	if result.Project.Domain != "" {
+		fmt.Printf("  Domain: %s (propagating...)\n", result.Project.Domain)
+	}
+
+	fmt.Printf("\nConnecting via IP address (SSH)...\n")
+	fmt.Printf("Domain will be ready when you exit this session.\n\n")
+
+	// SSH into the server
+	cmd := exec.Command("ssh", "app@"+result.Project.ServerIP)
+	cmd.Stdin = os.Stdin
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("ssh failed: %w", err)
+	}
+
+	// SSH session ended - check if HTTPS is ready
+	fmt.Printf("\n\nChecking domain readiness...\n")
+
+	// Poll status for up to 30 seconds
+	httpsReady := false
+	domain := result.Project.Domain
+	for i := 0; i < 6; i++ {
+		statusResp, err := makeAPIRequest("GET", fmt.Sprintf("/v1/projects/%s/status", result.Project.ID), nil)
+		if err != nil {
+			fmt.Printf("Warning: Failed to check status: %v\n", err)
+			break
+		}
+		defer statusResp.Body.Close()
+
+		if statusResp.StatusCode == http.StatusOK {
+			statusBody, err := io.ReadAll(statusResp.Body)
+			if err == nil {
+				var status map[string]interface{}
+				if err := json.Unmarshal(statusBody, &status); err == nil {
+					if d, ok := status["domain"].(string); ok {
+						domain = d
+					}
+					if ready, ok := status["https_ready"].(bool); ok && ready {
+						httpsReady = true
+						break
+					}
+				}
+			}
+		}
+		statusResp.Body.Close()
+
+		if i < 5 {
+			time.Sleep(5 * time.Second)
+		}
+	}
+
+	// Display preview URL
+	if httpsReady && domain != "" {
+		fmt.Printf("\n✓ Preview: https://%s\n", domain)
+	} else if domain != "" {
+		fmt.Printf("\n✓ Preview: http://%s (HTTPS pending)\n", domain)
+		fmt.Printf("  Run 'clwd status %s' to check HTTPS availability\n", result.Project.Name)
+	}
 
 	return nil
 }
