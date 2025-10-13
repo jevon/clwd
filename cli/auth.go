@@ -136,7 +136,22 @@ func register(args []string) error {
 	return nil
 }
 
-func login(email string) error {
+func login(args []string) error {
+	var email string
+
+	// If email provided as argument, use it
+	if len(args) > 0 {
+		email = args[0]
+	} else {
+		// Otherwise, read from Claude Code
+		claudeEmail, err := getClaudeEmail()
+		if err != nil {
+			return err
+		}
+		email = claudeEmail
+		fmt.Printf("Reading email from Claude Code: %s\n", email)
+	}
+
 	fmt.Print("Password: ")
 	password, err := term.ReadPassword(int(syscall.Stdin))
 	fmt.Println()
