@@ -7,12 +7,42 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 	"syscall"
 
 	"golang.org/x/term"
 )
 
 const defaultAPIURL = "http://localhost:8080"
+
+func getClaudeEmail() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("failed to get home directory: %w", err)
+	}
+
+	claudeJSON := filepath.Join(home, ".claude.json")
+	data, err := os.ReadFile(claudeJSON)
+	if err != nil {
+		return "", fmt.Errorf("Claude Code not found\n\nclwd requires Claude Code to be installed.\nInstall from: https://claude.com/code")
+	}
+
+	var claudeConfig struct {
+		OAuthAccount struct {
+			EmailAddress string `json:"emailAddress"`
+		} `json:"oauthAccount"`
+	}
+
+	if err := json.Unmarshal(data, &claudeConfig); err != nil {
+		return "", fmt.Errorf("invalid Claude Code configuration")
+	}
+
+	if claudeConfig.OAuthAccount.EmailAddress == "" {
+		return "", fmt.Errorf("no email found in Claude Code configuration")
+	}
+
+	return claudeConfig.OAuthAccount.EmailAddress, nil
+}
 
 func register(email string) error {
 	fmt.Print("Password: ")
