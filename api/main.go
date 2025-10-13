@@ -8,6 +8,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/jevon/clwd/api/pkg/auth"
 	"github.com/jevon/clwd/api/pkg/database"
+	"github.com/jevon/clwd/api/pkg/dns"
 	"github.com/jevon/clwd/api/pkg/handlers"
 	"github.com/jevon/clwd/api/pkg/provider"
 )
@@ -40,8 +41,26 @@ func main() {
 		log.Printf("Using stub provider (set HETZNER_TOKEN to use Hetzner Cloud)")
 	}
 
+	// DNS provider setup
+	var dnsProv dns.Provider
+	cloudflareToken := os.Getenv("CLOUDFLARE_API_TOKEN")
+	cloudflareZoneID := os.Getenv("CLOUDFLARE_ZONE_ID")
+	clwdDomain := os.Getenv("CLWD_DOMAIN")
+
+	if cloudflareToken != "" && cloudflareZoneID != "" && clwdDomain != "" {
+		var err error
+		dnsProv, err = dns.NewCloudflareProvider(cloudflareToken, cloudflareZoneID, clwdDomain)
+		if err != nil {
+			log.Fatalf("Failed to initialize Cloudflare DNS: %v", err)
+		}
+		log.Printf("Using Cloudflare DNS for domain: %s", clwdDomain)
+	} else {
+		dnsProv = dns.NewStubProvider()
+		log.Printf("Using stub DNS provider (set CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID, CLWD_DOMAIN for Cloudflare)")
+	}
+
 	// Handlers setup
-	h := handlers.New(db, prov)
+	h := handlers.New(db, prov, dnsProv)
 
 	// Router setup
 	r := mux.NewRouter()

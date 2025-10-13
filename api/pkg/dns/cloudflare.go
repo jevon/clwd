@@ -30,7 +30,7 @@ func NewCloudflareProvider(apiToken, zoneID, domain string) (*CloudflareProvider
 func (c *CloudflareProvider) CreateRecord(ctx context.Context, subdomain, ipv4 string) (string, error) {
 	fullDomain := fmt.Sprintf("%s.%s", subdomain, c.domain)
 
-	record := cloudflare.DNSRecord{
+	params := cloudflare.CreateDNSRecordParams{
 		Type:    "A",
 		Name:    fullDomain,
 		Content: ipv4,
@@ -38,7 +38,7 @@ func (c *CloudflareProvider) CreateRecord(ctx context.Context, subdomain, ipv4 s
 		Proxied: cloudflare.BoolPtr(false), // No orange cloud - direct to origin
 	}
 
-	_, err := c.client.CreateDNSRecord(ctx, cloudflare.ZoneIdentifier(c.zoneID), record)
+	_, err := c.client.CreateDNSRecord(ctx, cloudflare.ZoneIdentifier(c.zoneID), params)
 	if err != nil {
 		return "", fmt.Errorf("failed to create DNS record: %w", err)
 	}

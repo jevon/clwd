@@ -12,6 +12,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/jevon/clwd/api/pkg/auth"
 	"github.com/jevon/clwd/api/pkg/database"
+	"github.com/jevon/clwd/api/pkg/dns"
 	"github.com/jevon/clwd/api/pkg/models"
 	"github.com/jevon/clwd/api/pkg/provider"
 	"golang.org/x/crypto/bcrypt"
@@ -20,12 +21,14 @@ import (
 type Handler struct {
 	db       *database.DB
 	provider provider.Provider
+	dns      dns.Provider
 }
 
-func New(db *database.DB, provider provider.Provider) *Handler {
+func New(db *database.DB, provider provider.Provider, dnsProv dns.Provider) *Handler {
 	return &Handler{
 		db:       db,
 		provider: provider,
+		dns:      dnsProv,
 	}
 }
 
