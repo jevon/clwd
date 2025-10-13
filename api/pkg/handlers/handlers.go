@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -315,8 +316,56 @@ func (h *Handler) GetProjectStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ctx := r.Context()
+
+	// Check DNS propagation
+	dnsReady := project.DNSReady
+	if !dnsReady && project.Domain != "" {
+		propagated, err := h.dns.CheckPropagation(ctx, project.Domain, project.ServerIP)
+		if err == nil && propagated {
+			dnsReady = true
+			// Update database
+			if err := h.db.UpdateProjectReadiness(projectID, true, false, false); err != nil {
+				log.Printf("Failed to update DNS readiness: %v", err)
+			}
+		}
+	}
+
+	// Check HTTP reachability
+	httpReady := project.HTTPReady
+	if dnsReady && !httpReady && project.Domain != "" {
+		if checkHTTP(ctx, project.Domain) {
+			httpReady = true
+			// Update database
+			if err := h.db.UpdateProjectReadiness(projectID, dnsReady, true, false); err != nil {
+				log.Printf("Failed to update HTTP readiness: %v", err)
+			}
+		}
+	}
+
+	// Check HTTPS reachability
+	httpsReady := project.HTTPSReady
+	if httpReady && !httpsReady && project.Domain != "" {
+		if checkHTTPS(ctx, project.Domain) {
+			httpsReady = true
+			// Update database
+			if err := h.db.UpdateProjectReadiness(projectID, dnsReady, httpReady, true); err != nil {
+				log.Printf("Failed to update HTTPS readiness: %v", err)
+			}
+		}
+	}
+
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"status": string(project.Status)})
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"project_id":   project.ID,
+		"name":         project.Name,
+		"status":       project.Status,
+		"domain":       project.Domain,
+		"ipv4":         project.ServerIP,
+		"dns_ready":    dnsReady,
+		"http_ready":   httpReady,
+		"https_ready":  httpsReady,
+	})
 }
 
 // DestroyProject handles POST /v1/projects/{id}/destroy
@@ -524,6 +573,46 @@ func respondError(w http.ResponseWriter, message string, code int) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	json.NewEncoder(w).Encode(models.ErrorResponse{Error: message})
+}
+
+// Helper function to check HTTP reachability
+func checkHTTP(ctx context.Context, domain string) bool {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("http://%s/", domain), nil)
+	if err != nil {
+		return false
+	}
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+
+	return resp.StatusCode < 500
+}
+
+// Helper function to check HTTPS reachability
+func checkHTTPS(ctx context.Context, domain string) bool {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://%s/", domain), nil)
+	if err != nil {
+		return false
+	}
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+
+	return resp.StatusCode < 500
 }
 
 func generateBootstrapScript(project *models.Project) string {
