@@ -36,9 +36,17 @@ func New(db *database.DB, provider provider.Provider, dnsProv dns.Provider) *Han
 
 // HealthCheck handles GET /healthz
 func (h *Handler) HealthCheck(w http.ResponseWriter, r *http.Request) {
+	// Check database connectivity
+	if err := h.db.Ping(); err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusServiceUnavailable)
+		json.NewEncoder(w).Encode(map[string]string{"status": "unhealthy", "error": "Database unavailable"})
+		return
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+	json.NewEncoder(w).Encode(map[string]string{"status": "healthy"})
 }
 
 // Version handles GET /version
