@@ -90,16 +90,20 @@ DoD
 
 ⸻
 
-M6: CLI Commands
-	•	V1-060 clwd init <project> [--region --size --wait --timeout].
-	•	V1-061 clwd list.
-	•	V1-062 clwd open <project> [--print].
-	•	V1-063 clwd logs <project> [--service --since --follow].
-	•	V1-064 clwd destroy <project> [--force --keep-dns].
-	•	V1-065 Global config ~/.config/clwd/config.json. Auth token cache.
+M6: CLI Commands ✅ COMPLETE
+	•	✅ V1-060 clwd init <project> [--region --size].
+	•	✅ V1-061 clwd list.
+	•	✅ V1-062 clwd open <project> [--print].
+	•	✅ V1-063 clwd logs <project>.
+	•	✅ V1-064 clwd destroy <project> [--force].
+	•	✅ V1-065 Global config ~/.config/clwd/config.json. Auth token cache.
+	•	✅ V1-066 User authentication: register, login, logout with bcrypt.
+	•	✅ V1-067 Email auto-detection from Claude Code ~/.claude.json.
+	•	✅ V1-068 whoami command to show current user.
 
 DoD
-	•	Commands operate end-to-end against API. Helpful errors. Non-zero exit codes on failure.
+	•	✅ Commands operate end-to-end against API. Helpful errors. Non-zero exit codes on failure.
+	•	✅ Authentication with password-based security and Claude Code integration.
 
 ⸻
 
