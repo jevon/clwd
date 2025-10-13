@@ -7,7 +7,7 @@ Ship a Hetzner-first MVP that provisions a prebuilt image, attaches DNS, serves 
 Scope (V1)
 	•	Provider: Hetzner Cloud.
 	•	Image: Ubuntu LTS + Caddy, tmux, rsync, fail2ban, ufw, clwdagent, claude-code unit stub.
-	•	DNS: <project>.clwd.run.
+	•	DNS: <project>.clwd.ai.
 	•	Security: SSH keys only. UFW 22/80/443. Fail2ban.
 	•	Credentials: Claude config via SSH post-init in V1.
 	•	CLI: init, list, open, logs, destroy.
@@ -80,13 +80,16 @@ DoD
 
 ⸻
 
-M5: DNS Integration
-	•	V1-050 DNS provider client (Cloudflare or Hetzner DNS).
-	•	V1-051 Create A record before bootstrap.
-	•	V1-052 API health check waits for HTTP-01 reachability then marks ready.
+M5: DNS Integration ✅ COMPLETE
+	•	✅ V1-050 DNS provider client (Cloudflare).
+	•	✅ V1-051 Create A record after server provisioning.
+	•	✅ V1-052 API health check waits for DNS/HTTP/HTTPS reachability.
+	•	✅ V1-053 CLI polls status and displays preview URL on SSH exit.
+	•	✅ V1-054 CLI status command to check readiness.
 
 DoD
-	•	Domain resolves. Caddy upgrades to HTTPS automatically after propagation.
+	•	✅ Domain resolves. Caddy upgrades to HTTPS automatically after propagation.
+	•	✅ CLI shows preview link after SSH session.
 
 ⸻
 
