@@ -2,107 +2,78 @@
 
 [![Deploy API](https://github.com/jevon/clwd/actions/workflows/deploy-api.yml/badge.svg)](https://github.com/jevon/clwd/actions/workflows/deploy-api.yml)
 
-Cloud development environments on demand.
+Provision isolated cloud development environments on Hetzner Cloud. Each instance boots from a pre-built golden image (Ubuntu 24.04, Caddy, hardened systemd units), attaches to DNS (*.clwd.run), and serves over HTTPS via Let's Encrypt.
 
-## Overview
+Early implementation phase. See ROADMAP.md for milestones.
 
-clwd is a command-line tool that provisions isolated cloud development environments on Hetzner Cloud. Each environment gets:
+## Components
 
-- Pre-configured Ubuntu LTS instance
-- Automatic HTTPS via Caddy
-- DNS at `<project>.clwd.run`
-- Secure SSH access
-- `/app` directory for your code
+- **api/** - Control plane (Go HTTP server, SQLite persistence, Hetzner API orchestration)
+- **cli/** - Client (Go binary, communicates via REST to control plane)
+- **image/** - Packer build for golden image snapshots
+- **infra/** - Deployment configurations
 
-## Status
+## Provisioning Flow
 
-🚧 **Work in Progress** - Currently in early development (M0 milestone).
+```
+CLI: clwd init <project>
+  → API: POST /v1/projects/init
+  → Hetzner: create instance from snapshot
+  → cloud-init: inject bootstrap token + URL
+  → clwdbootstrap.sh: configure Caddy, SSH keys, /app permissions
+  → DNS: A record for <project>.clwd.run
+  → Status: provisioning → bootstrapping → ready
+```
 
-See [ROADMAP.md](ROADMAP.md) for detailed implementation plan.
+## Build
 
-## Architecture
-
-This is a monorepo containing:
-
-- **api/** - Control plane API server (Go)
-- **cli/** - Command-line client (Go)
-- **image/** - Packer configuration for golden image
-- **infra/** - Infrastructure deployment configs
-
-## Development
-
-### Prerequisites
-
-- Go 1.24 or later
-- Packer (for image builds)
-- Hetzner Cloud account and API token
-
-### Building
+Requires Go 1.24+, Packer for image builds.
 
 ```bash
-# Build CLI
-cd cli
-go build -o clwd
-
-# Build API
-cd api
-go build -o clwd-api
+cd cli && go build -o clwd
+cd api && go build -o clwd-api
 ```
 
-### Running
+## Golden Image
 
 ```bash
-# Run API server
-cd api
-./clwd-api
-
-# Use CLI (once implemented)
-cd cli
-./clwd init my-project
-./clwd list
-./clwd open my-project
-./clwd destroy my-project
+cd image
+packer build -var 'hetzner_token=...' ubuntu-24.04.pkr.hcl
 ```
 
-### Testing
+Installs: Caddy, tmux, rsync, fail2ban, ufw
+Systemd services: claude-code.service, clwdagent.service
+Security: UFW (22/80/443), SSH key-only auth, fail2ban enabled
+
+## API Endpoints
+
+```
+POST   /v1/projects/init         # Provision instance
+GET    /v1/projects              # List projects
+GET    /v1/projects/{id}/status  # Check status
+POST   /v1/projects/{id}/destroy # Terminate instance
+GET    /v1/projects/{id}/logs    # Bootstrap logs
+GET    /healthz                  # Health check
+```
+
+## CLI Usage
 
 ```bash
-# Run all tests
-cd cli && go test -v ./...
-cd api && go test -v ./...
-
-# Run with coverage
-go test -v -race -coverprofile=coverage.out ./...
+clwd init <project>           # Provision new environment
+clwd list                     # Show all projects
+clwd open <project>           # SSH into instance
+clwd logs <project> --follow  # Stream bootstrap logs
+clwd destroy <project>        # Terminate and cleanup
 ```
 
-### Linting
+## Security
 
-```bash
-# Using golangci-lint
-cd cli && golangci-lint run
-cd api && golangci-lint run
-```
-
-## Project Structure
-
-```
-.
-├── api/              # Control plane API
-│   ├── main.go       # API server entry point
-│   └── go.mod        # API dependencies
-├── cli/              # CLI client
-│   ├── main.go       # CLI entry point
-│   └── go.mod        # CLI dependencies
-├── image/            # Packer image definitions
-├── infra/            # Infrastructure configs
-├── .github/          # CI workflows and Dependabot
-├── ROADMAP.md        # Implementation roadmap
-└── CLAUDE.md         # Claude Code guidance
-```
-
-## Contributing
-
-This is an early-stage project. See [ROADMAP.md](ROADMAP.md) for planned milestones.
+- Bearer token authentication for API
+- Time-limited bootstrap tokens (validated by TTL)
+- SSH key-only access (password auth disabled)
+- UFW firewall (ports 22/80/443 only)
+- fail2ban for brute-force protection
+- Non-root `app` user owns /app directory
 
 ## License
 
