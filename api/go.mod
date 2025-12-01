@@ -5,9 +5,9 @@ go 1.24.6
 require (
 	github.com/cloudflare/cloudflare-go v0.116.0
 	github.com/gorilla/mux v1.8.1
-	github.com/hetznercloud/hcloud-go/v2 v2.27.0
+	github.com/hetznercloud/hcloud-go/v2 v2.32.0
 	github.com/mattn/go-sqlite3 v1.14.32
-	golang.org/x/crypto v0.43.0
+	golang.org/x/crypto v0.45.0
 )
 
 require (
@@ -21,9 +21,9 @@ require (
 	github.com/prometheus/common v0.66.1 // indirect
 	github.com/prometheus/procfs v0.16.1 // indirect
 	go.yaml.in/yaml/v2 v2.4.2 // indirect
-	golang.org/x/net v0.45.0 // indirect
-	golang.org/x/sys v0.37.0 // indirect
-	golang.org/x/text v0.30.0 // indirect
+	golang.org/x/net v0.47.0 // indirect
+	golang.org/x/sys v0.38.0 // indirect
+	golang.org/x/text v0.31.0 // indirect
 	golang.org/x/time v0.9.0 // indirect
 	google.golang.org/protobuf v1.36.8 // indirect
 )
